@@ -64,7 +64,7 @@ public final class OfflineSkinStore {
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0
                 || bounds.outWidth > MAX_SKIN_DIMENSION || bounds.outHeight > MAX_SKIN_DIMENSION
                 || !isSupportedSize(bounds.outWidth, bounds.outHeight)) {
-            throw new IOException("Skin dimensions must be a multiple of 64x64 or 64x32, up to 1024 pixels.");
+            throw new IOException("Skin dimensions must be 64x64 or 64x32 pixels.");
         }
 
         Bitmap bitmap = BitmapFactory.decodeByteArray(source, 0, source.length);
@@ -119,7 +119,6 @@ public final class OfflineSkinStore {
     }
 
     private static boolean isSupportedSize(int width, int height) {
-        return width % 64 == 0 && height % 32 == 0
-                && (width == height || width == height * 2);
+        return width == 64 && (height == 64 || height == 32);
     }
 }

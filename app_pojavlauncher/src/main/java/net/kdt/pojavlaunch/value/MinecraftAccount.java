@@ -11,6 +11,8 @@ import java.io.*;
 import com.google.gson.*;
 import android.graphics.Bitmap;
 import android.util.Base64;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
@@ -94,6 +96,10 @@ public class MinecraftAccount {
             }
             if (acc.msaRefreshToken == null) {
                 acc.msaRefreshToken = "0";
+            }
+            if (acc.isLocal() && acc.profileId.equals("00000000-0000-0000-0000-000000000000")) {
+                acc.profileId = UUID.nameUUIDFromBytes(
+                        ("OfflinePlayer:" + acc.username).getBytes(StandardCharsets.UTF_8)).toString();
             }
             return acc;
         } catch(NullPointerException | IOException | JsonSyntaxException e) {
