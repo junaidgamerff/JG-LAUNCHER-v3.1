@@ -34,6 +34,8 @@ import net.kdt.pojavlaunch.multirt.MultiRTUtils;
 import net.kdt.pojavlaunch.multirt.Runtime;
 import net.kdt.pojavlaunch.plugins.FFmpegPlugin;
 import net.kdt.pojavlaunch.prefs.*;
+import net.kdt.pojavlaunch.skin.OfflineSkinServer;
+import net.kdt.pojavlaunch.skin.OfflineSkinStore;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.MinecraftAccount;
 
@@ -372,10 +374,17 @@ public class JREUtils {
         // Overridden by us to specify the exact number of cores that the android system has
         purgeArg(userArgs, "-XX:ActiveProcessorCount");
 
+        OfflineSkinServer offlineSkinServer = null;
         MinecraftAccount currentAccount = PojavProfile.getCurrentProfileContent(activity, null);
         if (currentAccount != null && currentAccount.isElyBy) {
             File authlibInjector = AuthlibInjectorInstaller.ensureInstalled(activity);
             userArgs.add("-javaagent:" + authlibInjector.getAbsolutePath() + "=https://authserver.ely.by");
+        } else if (currentAccount != null && OfflineSkinStore.hasSkin(activity, currentAccount)) {
+            File authlibInjector = AuthlibInjectorInstaller.ensureInstalled(activity);
+            offlineSkinServer = OfflineSkinServer.start(activity, currentAccount);
+            userArgs.add("-Dauthlibinjector.noLogFile");
+            userArgs.add("-javaagent:" + authlibInjector.getAbsolutePath() + "="
+                    + offlineSkinServer.getApiRoot());
         }
 
         //Add automatically generated args
@@ -424,16 +433,20 @@ public class JREUtils {
         chdir(gameDirectory == null ? Tools.DIR_GAME_NEW : gameDirectory.getAbsolutePath());
         userArgs.add(0,"java"); //argv[0] is the program name according to C standard.
 
-        final int exitCode = VMLauncher.launchJVM(userArgs.toArray(new String[0]));
-        Logger.appendToLog("Java Exit code: " + exitCode);
-        if (exitCode != 0) {
-            LifecycleAwareAlertDialog.DialogCreator dialogCreator = (dialog, builder)->
-                    builder.setMessage(activity.getString(R.string.mcn_exit_title, exitCode))
-                    .setPositiveButton(R.string.main_share_logs, (dialogInterface, which)-> shareLog(activity));
+        try {
+            final int exitCode = VMLauncher.launchJVM(userArgs.toArray(new String[0]));
+            Logger.appendToLog("Java Exit code: " + exitCode);
+            if (exitCode != 0) {
+                LifecycleAwareAlertDialog.DialogCreator dialogCreator = (dialog, builder)->
+                        builder.setMessage(activity.getString(R.string.mcn_exit_title, exitCode))
+                        .setPositiveButton(R.string.main_share_logs, (dialogInterface, which)-> shareLog(activity));
 
-            LifecycleAwareAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
+                LifecycleAwareAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
+            }
+            Tools.fullyExit();
+        } finally {
+            if (offlineSkinServer != null) offlineSkinServer.close();
         }
-        Tools.fullyExit();
     }
 
     /**

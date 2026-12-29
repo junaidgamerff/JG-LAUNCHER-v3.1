@@ -27,6 +27,8 @@ public class MinecraftAccount {
     public String selectedVersion = "1.7.10";
     public boolean isMicrosoft = false;
     public boolean isElyBy = false;
+    public boolean hasOfflineSkin = false;
+    public boolean offlineSkinSlim = false;
     public String msaRefreshToken = "0";
     public String xuid;
     public long expiresAt;

@@ -20,6 +20,16 @@
     <string name="recording_service_unavailable">Screen-capture service is unavailable.</string>
     <string name="recording_start_failed">Could not start gameplay recording.</string>
     <string name="recording_unknown_error">Gameplay recording failed.</string>
+    <string name="offline_skin_button">Offline Skin</string>
+    <string name="offline_skin_title">Offline Skin</string>
+    <string name="offline_skin_choose_png">Choose PNG skin</string>
+    <string name="offline_skin_toggle_model">Toggle Steve/Alex model</string>
+    <string name="offline_skin_remove">Remove skin</string>
+    <string name="offline_skin_applied">Offline skin saved. It will be used in the next game launch.</string>
+    <string name="offline_skin_model_steve">Steve model selected.</string>
+    <string name="offline_skin_model_alex">Alex model selected.</string>
+    <string name="offline_skin_removed">Offline skin removed.</string>
+    <string name="offline_skin_requires_offline_account">Select an Offline account to manage its skin.</string>
 
     <!-- Action bar part -->
 

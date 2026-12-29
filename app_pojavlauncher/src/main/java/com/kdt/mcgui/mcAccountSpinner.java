@@ -42,6 +42,7 @@ import net.kdt.pojavlaunch.authenticator.microsoft.MicrosoftBackgroundLogin;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.extra.ExtraListener;
+import net.kdt.pojavlaunch.skin.OfflineSkinStore;
 import net.kdt.pojavlaunch.value.MinecraftAccount;
 
 import java.io.File;
@@ -211,8 +212,18 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
 
     private void removeAccount(int position) {
         if(position == 0) return;
-        File accountFile = new File(Tools.DIR_ACCOUNT_NEW, mAccountList.get(position)+".json");
-        if(accountFile.exists()) accountFile.delete();
+        String accountName = mAccountList.get(position);
+        MinecraftAccount account = MinecraftAccount.load(accountName);
+        if (account != null && account.hasOfflineSkin) {
+            File skinFile = OfflineSkinStore.getSkinFile(getContext(), account);
+            if (skinFile.exists() && !skinFile.delete()) {
+                Log.w("McAccountSpinner", "Could not remove the Offline skin for " + accountName);
+            }
+        }
+        File accountFile = new File(Tools.DIR_ACCOUNT_NEW, accountName + ".json");
+        if(accountFile.exists() && !accountFile.delete()) {
+            Log.w("McAccountSpinner", "Could not remove account " + accountName);
+        }
         mAccountList.remove(position);
 
         reloadAccounts(false, 0);

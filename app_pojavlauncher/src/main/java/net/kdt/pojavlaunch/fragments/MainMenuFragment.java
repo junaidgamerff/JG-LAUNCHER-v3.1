@@ -21,6 +21,8 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.text.HtmlCompat;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
@@ -28,6 +30,7 @@ import androidx.fragment.app.Fragment;
 import com.kdt.mcgui.mcVersionSpinner;
 
 import net.kdt.pojavlaunch.CustomControlsActivity;
+import net.kdt.pojavlaunch.PojavProfile;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
@@ -35,6 +38,8 @@ import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.modloaders.LWJGL3ifyUtils;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
+import net.kdt.pojavlaunch.skin.OfflineSkinStore;
+import net.kdt.pojavlaunch.value.MinecraftAccount;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
@@ -46,6 +51,21 @@ public class MainMenuFragment extends Fragment {
     public static final String TAG = "MainMenuFragment";
 
     private mcVersionSpinner mVersionSpinner;
+    private Button mOfflineSkinButton;
+    private String mSkinTargetUsername;
+    private final ActivityResultLauncher<String[]> skinPicker =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null) return;
+                if (getContext() == null || mSkinTargetUsername == null) return;
+                MinecraftAccount account = MinecraftAccount.load(mSkinTargetUsername);
+                try {
+                    OfflineSkinStore.importSkin(requireContext(), account, uri);
+                    Toast.makeText(requireContext(), R.string.offline_skin_applied, Toast.LENGTH_LONG).show();
+                } catch (IOException e) {
+                    Log.e(TAG, "Could not apply the Offline skin.", e);
+                    Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
 
     public MainMenuFragment(){
         super(R.layout.fragment_launcher);
@@ -60,6 +80,7 @@ public class MainMenuFragment extends Fragment {
         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
         Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
         Button mAboutButton = view.findViewById(R.id.about_button);
+        mOfflineSkinButton = view.findViewById(R.id.offline_skin_button);
 
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
@@ -124,6 +145,7 @@ public class MainMenuFragment extends Fragment {
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
         });
+        mOfflineSkinButton.setOnClickListener(v -> showOfflineSkinOptions());
 
         mNewsButton.setOnLongClickListener((v)->{
             Tools.swapFragment(requireActivity(), GamepadMapperFragment.class, GamepadMapperFragment.TAG, null);
@@ -144,6 +166,50 @@ public class MainMenuFragment extends Fragment {
     public void onResume() {
         super.onResume();
         mVersionSpinner.reloadProfiles();
+        MinecraftAccount account = PojavProfile.getCurrentProfileContent(requireContext(), null);
+        mOfflineSkinButton.setVisibility(account != null && account.isLocal() ? View.VISIBLE : View.GONE);
+    }
+
+    private void showOfflineSkinOptions() {
+        MinecraftAccount account = PojavProfile.getCurrentProfileContent(requireContext(), null);
+        if (account == null || !account.isLocal()) {
+            Toast.makeText(requireContext(), R.string.offline_skin_requires_offline_account, Toast.LENGTH_LONG).show();
+            return;
+        }
+        mSkinTargetUsername = account.username;
+        List<String> options = new java.util.ArrayList<>();
+        options.add(getString(R.string.offline_skin_choose_png));
+        options.add(getString(R.string.offline_skin_toggle_model));
+        if (OfflineSkinStore.hasSkin(requireContext(), account)) {
+            options.add(getString(R.string.offline_skin_remove));
+        }
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.offline_skin_title)
+                .setItems(options.toArray(new String[0]), (dialog, selected) -> {
+                    if (selected == 0) {
+                        skinPicker.launch(new String[]{"image/png"});
+                    } else if (selected == 1) {
+                        account.offlineSkinSlim = !account.offlineSkinSlim;
+                        try {
+                            account.save();
+                            Toast.makeText(requireContext(), account.offlineSkinSlim
+                                    ? R.string.offline_skin_model_alex : R.string.offline_skin_model_steve,
+                                    Toast.LENGTH_SHORT).show();
+                        } catch (IOException e) {
+                            Log.e(TAG, "Could not save the Offline skin model.", e);
+                            Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    } else {
+                        try {
+                            OfflineSkinStore.removeSkin(requireContext(), account);
+                            Toast.makeText(requireContext(), R.string.offline_skin_removed, Toast.LENGTH_SHORT).show();
+                        } catch (IOException e) {
+                            Log.e(TAG, "Could not remove the Offline skin.", e);
+                            Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    }
+                })
+                .show();
     }
 
     private void runInstallerWithConfirmation(boolean isCustomArgs) {
