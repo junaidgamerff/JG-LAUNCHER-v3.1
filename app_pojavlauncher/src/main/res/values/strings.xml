@@ -1,7 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App name part -->
-    <string name="app_name" translatable="false">Amethyst</string>
+    <string name="app_name" translatable="false">JG Launcher v3.1</string>
+    <string name="app_short_name" translatable="false">JG Launcher v3.1</string>
+    <string name="about_button">About</string>
+    <string name="about_title">About JG Launcher v3.1</string>
+    <string name="about_load_error">Could not load About information.</string>
+    <string name="auth_elyby">Ely.by Account</string>
+    <string name="elyby_username_hint">Ely.by username or email</string>
+    <string name="elyby_password_hint">Ely.by password</string>
+    <string name="elyby_totp_hint">Authenticator code (optional)</string>
+    <string name="elyby_invalid_input">Enter your Ely.by username and password. Authenticator code must be 6-8 digits when required.</string>
+    <string name="record_gameplay">Record Gameplay</string>
+    <string name="recording_permission_denied">Microphone permission is required to record voice and gameplay audio.</string>
+    <string name="recording_screen_permission_denied">Screen-capture permission is required to capture gameplay audio.</string>
+    <string name="recording_saved">Saved gameplay video to Movies/JG Launcher.</string>
+    <string name="recording_android_version_unsupported">Gameplay recording requires Android 10 or later.</string>
+    <string name="recording_ffmpeg_unavailable">Install a compatible FFmpeg plugin before recording.</string>
+    <string name="recording_service_unavailable">Screen-capture service is unavailable.</string>
+    <string name="recording_start_failed">Could not start gameplay recording.</string>
+    <string name="recording_unknown_error">Gameplay recording failed.</string>
 
     <!-- Action bar part -->
 
@@ -455,7 +473,6 @@
     <string name="mg_renderer_summary_gl43exts">May help with mod crashes. Disable if not needed, can cause crashes.</string>
     <string name="mg_renderer_title_computeShaderext">Advertise Experimental Compute Shader extension</string>
     <string name="mg_renderer_summary_computeShaderext">May help with shaderpack glitches. Disable if not needed, can cause crashes.</string>
-    <string name="app_short_name" translatable="false">Amethyst</string>
     <string name="demo_versions_supported">Only Vanilla 1.3.1 and above are supported on demo accounts</string>
     <string name="demo_unsupported">Demo Profile not supported</string>
     <string name="change_account">Please change accounts to use this function</string>

@@ -12,14 +12,17 @@ import static org.lwjgl.glfw.CallbackBridge.sendKeyPress;
 import static org.lwjgl.glfw.CallbackBridge.windowHeight;
 import static org.lwjgl.glfw.CallbackBridge.windowWidth;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.media.projection.MediaProjectionManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.RectF;
@@ -44,6 +47,10 @@ import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -66,6 +73,7 @@ import net.kdt.pojavlaunch.customcontrols.mouse.GyroControl;
 import net.kdt.pojavlaunch.customcontrols.mouse.HotbarView;
 import net.kdt.pojavlaunch.customcontrols.mouse.Touchpad;
 import net.kdt.pojavlaunch.lifecycle.ContextExecutor;
+import net.kdt.pojavlaunch.plugins.FFmpegPlugin;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.prefs.QuickSettingSideDialog;
 import net.kdt.pojavlaunch.services.GameService;
@@ -105,6 +113,17 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     private ControlLayout mControlLayout;
     private HotbarView mHotbarView;
     private FrameLayout contentFrame;
+    private SwitchCompat recordGameplayToggle;
+    private GameplayRecorder gameplayRecorder;
+    private boolean recordingRequestActive;
+
+    private final ActivityResultLauncher<String> microphonePermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) requestScreenCapturePermission();
+                else showRecordingError(getString(R.string.recording_permission_denied));
+            });
+    private final ActivityResultLauncher<Intent> screenCapturePermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onScreenCapturePermissionResult);
 
     @Nullable
     private RectF inputAreaRect;
@@ -218,6 +237,28 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     protected void initLayout(int resId) {
         setContentView(resId);
         bindValues();
+        recordGameplayToggle = findViewById(R.id.record_gameplay_toggle);
+        gameplayRecorder = new GameplayRecorder(this, minecraftGLView, new GameplayRecorder.Listener() {
+            @Override
+            public void onRecordingFinished(@NonNull Uri videoUri) {
+                if (recordGameplayToggle != null) recordGameplayToggle.setChecked(false);
+                Toast.makeText(MainActivity.this, R.string.recording_saved, Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onRecordingError(@NonNull Throwable error) {
+                showRecordingError(error.getMessage() == null
+                        ? getString(R.string.recording_unknown_error)
+                        : error.getMessage());
+            }
+        });
+        recordGameplayToggle.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) requestGameplayRecording();
+            else {
+                recordingRequestActive = false;
+                if (gameplayRecorder != null) gameplayRecorder.stopRecording();
+            }
+        });
         mControlLayout.setMenuListener(this);
 
         mDrawerPullButton.setOnClickListener(v -> onClickedMenu());
@@ -327,6 +368,60 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         });
     }
 
+    private void requestGameplayRecording() {
+        recordingRequestActive = true;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            showRecordingError(getString(R.string.recording_android_version_unsupported));
+            return;
+        }
+        FFmpegPlugin.discover(this);
+        if (!FFmpegPlugin.isAvailable) {
+            showRecordingError(getString(R.string.recording_ffmpeg_unavailable));
+            return;
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
+        } else {
+            requestScreenCapturePermission();
+        }
+    }
+
+    private void requestScreenCapturePermission() {
+        if (!recordingRequestActive) return;
+        MediaProjectionManager manager =
+                (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        if (manager == null) {
+            showRecordingError(getString(R.string.recording_service_unavailable));
+            return;
+        }
+        screenCapturePermissionLauncher.launch(manager.createScreenCaptureIntent());
+    }
+
+    private void onScreenCapturePermissionResult(ActivityResult result) {
+        if (!recordingRequestActive) return;
+        Intent data = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || data == null) {
+            showRecordingError(getString(R.string.recording_screen_permission_denied));
+            return;
+        }
+        recordingRequestActive = false;
+        try {
+            gameplayRecorder.startRecording(result.getResultCode(), data);
+        } catch (IOException | RuntimeException e) {
+            Log.e(TAG, "Could not start gameplay recording.", e);
+            showRecordingError(e.getMessage() == null
+                    ? getString(R.string.recording_start_failed)
+                    : e.getMessage());
+        }
+    }
+
+    private void showRecordingError(String message) {
+        recordingRequestActive = false;
+        if (recordGameplayToggle != null) recordGameplayToggle.setChecked(false);
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
     /** Boilerplate binding */
     private void bindValues(){
         mControlLayout = findViewById(R.id.main_control_layout);
@@ -380,6 +475,8 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
 
     @Override
     protected void onDestroy() {
+        recordingRequestActive = false;
+        if (gameplayRecorder != null) gameplayRecorder.stopRecording();
         super.onDestroy();
         CallbackBridge.removeGrabListener(touchpad);
         CallbackBridge.removeGrabListener(minecraftGLView);

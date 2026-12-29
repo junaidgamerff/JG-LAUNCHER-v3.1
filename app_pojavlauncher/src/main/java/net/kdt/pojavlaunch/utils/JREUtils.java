@@ -26,6 +26,7 @@ import com.oracle.dalvik.*;
 import java.io.*;
 import java.util.*;
 import net.kdt.pojavlaunch.*;
+import net.kdt.pojavlaunch.authenticator.elyby.AuthlibInjectorInstaller;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.lifecycle.LifecycleAwareAlertDialog;
@@ -34,6 +35,7 @@ import net.kdt.pojavlaunch.multirt.Runtime;
 import net.kdt.pojavlaunch.plugins.FFmpegPlugin;
 import net.kdt.pojavlaunch.prefs.*;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
+import net.kdt.pojavlaunch.value.MinecraftAccount;
 
 import org.lwjgl.glfw.*;
 
@@ -369,6 +371,12 @@ public class JREUtils {
         purgeArg(userArgs, "-Dorg.lwjgl.freetype.libname");
         // Overridden by us to specify the exact number of cores that the android system has
         purgeArg(userArgs, "-XX:ActiveProcessorCount");
+
+        MinecraftAccount currentAccount = PojavProfile.getCurrentProfileContent(activity, null);
+        if (currentAccount != null && currentAccount.isElyBy) {
+            File authlibInjector = AuthlibInjectorInstaller.ensureInstalled(activity);
+            userArgs.add("-javaagent:" + authlibInjector.getAbsolutePath() + "=https://authserver.ely.by");
+        }
 
         //Add automatically generated args
         userArgs.add("-Xms" + LauncherPreferences.PREF_RAM_ALLOCATION + "M");

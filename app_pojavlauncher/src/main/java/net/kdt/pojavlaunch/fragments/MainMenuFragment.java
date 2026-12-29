@@ -11,13 +11,17 @@ import static net.kdt.pojavlaunch.Tools.shareLog;
 import android.app.Dialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.method.LinkMovementMethod;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.text.HtmlCompat;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
@@ -35,6 +39,7 @@ import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 
 public class MainMenuFragment extends Fragment {
@@ -54,6 +59,7 @@ public class MainMenuFragment extends Fragment {
         Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
         Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
+        Button mAboutButton = view.findViewById(R.id.about_button);
 
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
@@ -96,6 +102,28 @@ public class MainMenuFragment extends Fragment {
 
         });
 
+        mAboutButton.setOnClickListener(v -> {
+            final String aboutHtml;
+            try {
+                aboutHtml = Tools.read(requireContext().getAssets().open("about_en.txt"));
+            } catch (IOException e) {
+                Log.e(TAG, "Failed to load About information", e);
+                Toast.makeText(requireContext(), R.string.about_load_error, Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            TextView aboutText = new TextView(requireContext());
+            aboutText.setText(HtmlCompat.fromHtml(aboutHtml, HtmlCompat.FROM_HTML_MODE_LEGACY));
+            aboutText.setMovementMethod(LinkMovementMethod.getInstance());
+            aboutText.setLinkTextColor(getResources().getColor(R.color.minebutton_color));
+            int padding = (int) (24 * getResources().getDisplayMetrics().density);
+            aboutText.setPadding(padding, padding, padding, padding);
+            new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.about_title)
+                    .setView(aboutText)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+        });
 
         mNewsButton.setOnLongClickListener((v)->{
             Tools.swapFragment(requireActivity(), GamepadMapperFragment.class, GamepadMapperFragment.TAG, null);

@@ -337,6 +337,10 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
         }
     }
 
+    public View getGameSurface() {
+        return mSurface;
+    }
+
     /** The event for keyboard/ gamepad button inputs */
     public boolean processKeyEvent(KeyEvent event) {
         //Log.i("KeyEvent", event.toString());

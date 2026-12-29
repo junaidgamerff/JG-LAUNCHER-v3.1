@@ -36,6 +36,7 @@ import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.authenticator.listener.DoneListener;
 import net.kdt.pojavlaunch.authenticator.listener.ErrorListener;
 import net.kdt.pojavlaunch.authenticator.listener.ProgressListener;
+import net.kdt.pojavlaunch.authenticator.elyby.ElyByLogin;
 import net.kdt.pojavlaunch.authenticator.microsoft.PresentedException;
 import net.kdt.pojavlaunch.authenticator.microsoft.MicrosoftBackgroundLogin;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
@@ -94,10 +95,11 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
     private final DoneListener mDoneListener = account -> {
         Toast.makeText(getContext(), R.string.main_login_done, Toast.LENGTH_SHORT).show();
 
-        // Check if the account being added is not one that is already existing
-        // Like login twice on the same mc account...
-        for(String mcAccountName : mAccountList){
-            if(mcAccountName.equals(account.username)) return;
+        // Select an already-added account after authenticating it again.
+        int existingPosition = mAccountList.indexOf(account.username);
+        if (existingPosition > 0) {
+            reloadAccounts(false, existingPosition);
+            return;
         }
 
         mSelectecAccount = account;
@@ -147,6 +149,18 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
         return false;
     };
 
+    private final ExtraListener<String[]> mElyByLoginListener = (key, value) -> {
+        ExtraCore.removeValue(key);
+        if (value == null || value.length != 3) {
+            mErrorListener.onLoginError(new IllegalArgumentException("Invalid Ely.by login request."));
+            return false;
+        }
+        mLoginBarPaint.setColor(getResources().getColor(R.color.minebutton_color));
+        ElyByLogin.authenticate(getContext(), value[0], value[1], value[2],
+                mProgressListener, mDoneListener, mErrorListener);
+        return false;
+    };
+
 
     @SuppressLint("ClickableViewAccessibility")
     private void init(){
@@ -160,6 +174,7 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
         setOnItemSelectedListener(this);
 
         ExtraCore.addExtraListener(ExtraConstants.MOJANG_LOGIN_TODO, mMojangLoginListener);
+        ExtraCore.addExtraListener(ExtraConstants.ELYBY_LOGIN_TODO, mElyByLoginListener);
         ExtraCore.addExtraListener(ExtraConstants.MICROSOFT_LOGIN_TODO, mMicrosoftLoginListener);
     }
 
@@ -292,6 +307,10 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
                         .performLogin(mProgressListener, mDoneListener, mErrorListener);
             }
             return;
+        }
+        if (minecraftAccount.isElyBy && minecraftAccount.expiresAt > 0L
+                && System.currentTimeMillis() >= minecraftAccount.expiresAt - 60000L) {
+            ElyByLogin.refresh(minecraftAccount, mProgressListener, mDoneListener, mErrorListener);
         }
     }
 

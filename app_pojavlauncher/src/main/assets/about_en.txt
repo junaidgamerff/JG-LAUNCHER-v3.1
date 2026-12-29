@@ -1,4 +1,7 @@
-%s (Minecraft Java Launcher for Android), version %s by Tran Khanh Duy (based on "Boardwalk" app)<br>
+JG Launcher v3.1 (Minecraft Java Launcher for Android), by <a href="https://github.com/junaidgamerff">Junaid Gamer FF</a> (based on "Boardwalk" app)<br>
+
+* Sponsors:<br>
+ • Saian OP.<br>
 
 * License:<br>
  • This application is licensed under <a href="https://github.com/PojavLauncherTeam/PojavLauncher/blob/master/LICENSE">GNU GPLv3</a>.<br>
@@ -9,6 +12,7 @@
  • GL4ES: <a href="https://github.com/ptitSeb/gl4es/blob/master/LICENSE">MIT License</a>.<br>
  • LegacyLauncher: (unknown license).<br>
  • OpenJDK: <a href="https://openjdk.java.net/legal/gplv2+ce.html">GNU GPLv2 License</a>.<br>
+ • Authlib Injector: <a href="https://github.com/yushijinhun/authlib-injector">upstream project</a>.<br>
  • LWJGL: <a href="http://legacy.lwjgl.org/license.php.html">LWJGL 2's License</a>.<br><br>
  • xHook: <a href="https://github.com/iqiyi/xHook/blob/master/LICENSE">Mixed licenses</a>.<br>
  • <a href="https://github.com/PojavLauncherTeam/PojavLauncher#credits--third-party-components-and-their-licenses">More (check at GitHub)</a>.

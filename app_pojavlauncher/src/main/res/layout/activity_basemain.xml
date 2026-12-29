@@ -82,6 +82,20 @@
 
 		</net.kdt.pojavlaunch.customcontrols.ControlLayout>
 
+		<androidx.appcompat.widget.SwitchCompat
+			android:id="@+id/record_gameplay_toggle"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="top|end"
+			android:layout_marginTop="28dp"
+			android:layout_marginEnd="12dp"
+			android:background="#CC000000"
+			android:elevation="12dp"
+			android:paddingHorizontal="10dp"
+			android:paddingVertical="6dp"
+			android:text="@string/record_gameplay"
+			android:textColor="@color/primary_text" />
+
 		<com.kdt.LoggerView
 			android:id="@+id/mainLoggerView"
 			android:layout_width="match_parent"
